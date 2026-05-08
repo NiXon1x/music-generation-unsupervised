@@ -1,0 +1,25 @@
+# Ignore massive dataset arrays
+*.npy
+*.npz
+
+# Ignore heavy model checkpoints
+*.pth
+*.pt
+
+# Ignore raw midi files (since they are in Google Drive)
+*.mid
+*.midi
+*.csv
+
+# Ignore python cache
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Ignore LaTeX compilation junk
+*.aux
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz

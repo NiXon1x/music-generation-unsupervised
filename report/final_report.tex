@@ -1,0 +1,188 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\renewcommand\IEEEkeywordsname{Keywords}
+
+\begin{document}
+
+\title{Unsupervised Neural Architectures for Multi-Genre Piano Music Generation: A Comparative Study of Recurrent and Attention-Based Frameworks\\
+}
+
+\author{
+\IEEEauthorblockN{Md. Mehadi Hasan}
+\IEEEauthorblockA{\text{BRAC University} \\
+Dhaka, Bangladesh}
+\and
+\IEEEauthorblockN{Safayetul Islam}
+\IEEEauthorblockA{\text{BRAC University} \\
+Dhaka, Bangladesh}
+}
+
+\maketitle
+
+\begin{abstract}
+In this project, an investigation of the effectiveness of unsupervised learning architectures for the generation of symbolic piano music is carried out. We designed and contrasted three different neural architectures: an LSTM Autoencoder, a Variational Autoencoder (VAE), and a causal Transformer decoder. With the MAESTRO v3 dataset, we aimed to learn latent representations of music and temporal dependencies, as well as without any manual labels. Both 2D piano rolls for recurrent models and REMI event tokens for the transformer were used to represent the data. The reconstructions were quantitatively evaluated with Pitch Histogram Similarity and Rhythm Diversity metrics, and the LSTM Autoencoder was found to be the most consistent and musical reconstruction across all evaluations. Transformer demonstrated the ability of capturing the long-term structure, but it was hindered by data sparsity of the tokenized domain. This work is an extensive investigation of the trade-offs that affect local harmonic stability and global structural coherence in unsupervised music synthesis for several classical genres.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Music Generation, Unsupervised Learning, LSTM Autoencoder, Transformer, MAESTRO Dataset, Neural Networks, Deep Generative Models
+\end{IEEEkeywords}
+
+\section{Introduction}
+Since the beginning of AI, the aim of automating musical creativity has been a major focus. In the early systems, there were rigid rule-based systems, which had limitations in capturing the fluid and emotional composition of humans. In the era of deep learning, the trend has moved towards data-driven methods in which music is learned directly from vast amounts of music data, which models music "grammars". But one of the more challenging signals to model is music, as it is naturally hierarchical. The abilities to control micro-dependencies, such as harmony, chord voicings, and macro-structures, such as themes and rhythmic cycles, are essential for a successful model. The generation task is very sensitive to temporal errors; even one off-tune note can spoil the beauty of the whole piece. 
+
+This project aims to investigate the possibilities of unsupervised learning in the area of moving from raw data to creating content. We use the MAESTRO dataset as the most recent symbolic piano data to train three different architectures. Our goal is to move away from supervised classification and instead focus on deep representation learning. We study a pipeline from simple recurrent autoencoders to advanced, attention-based transformer models, uncovering the perception and recreation of classical piano music in various styles, from Baroque to Classical, Romantic to Modern.
+
+\section{Background and Related Work}
+The first statistical model for generative music was the Markov chain, which learns a note's probability based on the previous one. These models are correct for short-term transitions but they do not have memory in them to allow for meaningful composition. The addition of Recurrent Neural Networks (RNNs) and Long Short-Term Memory (LSTM) units enabled models to consider more context in the past, greatly enhancing melodic flow. 
+
+This is well suited to the LSTM architecture, which has special “gates” to regulate information flow. These gates allow the model to selectively remember important musical motifs while forgetting redundant noise. Mathematically, the LSTM cell at time $t$ is defined by the following operations:
+\begin{equation}
+f_t = \sigma(W_f \cdot [h_{t-1}, x_t] + b_f)
+\end{equation}
+\begin{equation}
+i_t = \sigma(W_i \cdot [h_{t-1}, x_t] + b_i)
+\end{equation}
+\begin{equation}
+\tilde{c}_t = \tanh(W_c \cdot [h_{t-1}, x_t] + b_c)
+\end{equation}
+\begin{equation}
+c_t = f_t * c_{t-1} + i_t * \tilde{c}_t
+\end{equation}
+where $f_t$ represents the forget gate and $i_t$ represents the input gate. This mechanism makes our Autoencoder able to reconstruct complex piano rolls with high stability.
+
+Recently, more attention has been paid to unsupervised representation learning and attention mechanisms. The MusicVAE demonstrated that a well-structured latent space is useful for interpolating between musical styles \cite{roberts2018hierarchical}. At the same time the Transformer architecture was used successfully in NLP, which sparked an interest in the use of the same architecture in music modeling. Self-attention was used in models such as Music Transformer to learn from thousands of events, which helps avoid the vanishing gradient problems of RNNs \cite{huang2018music}:
+\begin{equation}
+\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V
+\end{equation}
+In our project, we take a step forward by analyzing and comparing these paradigms in the same pipeline, and by pushing them to the limits of the complex and high-fidelity MAESTRO corpus.
+
+\section{Methodology}
+
+\subsection{The Dataset and Preprocessing Strategy}
+We used the MAESTRO v3 database consisting of more than 200 hours of virtuoso piano performances. We adopted a metadata-driven segmentation strategy in order to allow for experimentation with multiple genres. Based on the analyses of the composer names, we have divided the performances into four clusters: Baroque, Classical, Romantic, and Modern. To give the models sufficient information to learn, we converted the MIDI files into two different representations. The distribution of our final processed segments is detailed in Table \ref{tab:data}.
+
+\begin{table}[htbp]
+\caption{Processed Dataset Segment Distribution}
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+\textbf{Split} & \textbf{Number of Segments} \\
+\midrule
+Training Set & 40,310 \\
+Validation Set & 4,554 \\
+Test Set & 5,234 \\
+\midrule
+\textbf{Total} & \textbf{50,098} \\
+\bottomrule
+\end{tabular}
+\label{tab:data}
+\end{center}
+\end{table}
+
+\begin{itemize}
+    \item \textbf{Piano Roll Discretization}: The recurrent models were trained from the MIDI files, which were converted into 2D matrices (88 pitches by time). The Resolution was set at 16th notes per quarter note to capture any subtle variations in rhythm.
+    \item \textbf{REMI Tokenization}: We used the REMI (Revamped MIDI) tokenization scheme for the Transformer. This translates MIDI events into a set of distinct, discrete tokens for note-on, velocity, and time-shift events. This makes it possible to use the model as a language model for generating music \cite{huang2018music}.
+\end{itemize}
+
+\subsection{Task 1: LSTM Autoencoder}
+The first task was to create a deterministic LSTM Autoencoder. The encoder is a simple 2-layer bidirectional LSTM that encodes a piano roll sequence of length 128 into a latent vector of dimension 64 \cite{roberts2018hierarchical}. By looking at the "future" context of a phrase, the encoder can get more robust embeddings, which enables bidirectional processing. This vector is then passed through a unidirectional LSTM to try to reconstruct the original piano roll with the decoder. The task of piano roll is very sparse, so we used a weighted Binary Cross Entropy (BCE) loss to avoid the model just predicting silence:
+\begin{equation}
+\mathcal{L}_{BCE} = -\frac{1}{N} \sum_{i=1}^{N} [w \cdot x_i \log(\hat{x}_i) + (1-x_i) \log(1-\hat{x}_i)]
+\end{equation}
+where $w$ is the positive weight (set to 20.0).
+
+\subsection{Task 2: Conditional Variational Autoencoder (VAE)}
+In order to allow the generation of multiple genres and latent space interpolation, we modified the deterministic autoencoder into a VAE \cite{kingma2013auto}. The VAE encoder predicts the parameters ($\mu$ and $\sigma$) of a Gaussian distribution in the latent space. The model minimizes the Evidence Lower Bound (ELBO):
+\begin{equation}
+\mathcal{L}_{VAE} = \mathbb{E}_{q(z|x,c)}[\log p(x|z,c)] - \beta D_{KL}(q(z|x,c) || p(z))
+\end{equation}
+We added the genre conditioning by adding the latent vectors to the genre labels. This opens up the ability to control the style of the generated output during the generation process and can be used to sample from different areas of the latent space, such as the "Romantic" or "Baroque." To avoid posterior collapse, we used a linear KL-divergence annealing schedule during the first 30 epochs of training.
+
+\subsection{Task 3: Causal Music Transformer}
+However, recurrent models tend to lack long-range dependencies, so we adopted a 6-layer causal Transformer Decoder inspired by the GPT architecture \cite{vaswani2017attention}. It has 8 attention heads and 512 model dimensions. The model predicts the next token $x_t$ by minimizing the negative log-likelihood:
+\begin{equation}
+\mathcal{L}_{Transformer} = - \sum_{t} \log P(x_t | x_{<t}; \theta)
+\end{equation}
+We used a thorough preprocessing procedure to obtain 100\% of the tokens from MAESTRO. To enable stable, incremental generation of music, the model employs causal masks so that it can only see the previous tokens when predicting the next.
+
+\section{Implementation and Training Details}
+The training of all models was done on NVIDIA T4 GPUs and Google Colab. To deal with the large data sets, we implemented FP16 mixed precision training and gradient accumulation. The 60 epochs of the autoencoders were performed with the AdamW optimizer, and the 40 epochs for the Transformer were performed with the same optimizer. The cosine learning rate scheduler was used to stabilize convergence and avoid overfitting in the later stages of training. Training dynamics monitoring was critical in ensuring that the model is healthy, as seen in Figure \ref{fig:ae_loss} and Figure \ref{fig:tr_loss}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\columnwidth]{ae_loss.png}
+    \caption{Training and Validation loss curves for the LSTM Autoencoder showing stable convergence over 60 epochs.}
+    \label{fig:ae_loss}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\columnwidth]{transformer_loss.png}
+    \caption{Training loss and perplexity curves for the Music Transformer across 40 epochs of training.}
+    \label{fig:tr_loss}
+\end{figure}
+
+\section{Result Analysis}
+
+\subsection{Quantitative Metrics}
+We tested our models against a baseline model, called a Random Note Generator, and a First-order Markov Chain. We employed Pitch Histogram Similarity (PHS) as a measure of performance, defined as:
+\begin{equation}
+\text{PHS}(P, Q) = \sum_{i=1}^{12} |P_i - Q_i|
+\end{equation}
+where $P$ and $Q$ are normalized pitch class distributions.
+
+\begin{table}[htbp]
+\caption{Quantitative Performance Comparison Across Models}
+\begin{center}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Model} & \textbf{Pitch Similarity $\downarrow$} & \textbf{Rhythm Diversity $\uparrow$} \\
+\midrule
+Random Baseline  & 0.71 & 0.33 \\
+Markov Baseline  & 0.75 & 0.28 \\
+\textbf{LSTM Autoencoder} & \textbf{0.84} & \textbf{0.56} \\
+Variational AE (VAE) & 0.69 & 0.08 \\
+Music Transformer & 0.46 & 0.30 \\
+\bottomrule
+\end{tabular}
+\label{tab:results}
+\end{center}
+\end{table}
+
+The most effective model was found to be the LSTM Autoencoder with a PHS of 0.84 and a RD of 0.56 from our results. This implies the recurrent architecture is very well suited for symbolic piano rolls. The similarity score of the Transformer was 0.46, which is probably due to the much sparser representation of the tokenized data and the fact that it is more challenging to learn without larger sets of data.
+
+\subsection{Discussion}
+Our findings show an important trade-off when generating music. With the autoencoder models, the resulting music was more stable and pleasant, and had a greater amount of chords. The Transformer model, however, performed better when creating unique rhythmic structures which were less repetitive than the recurrent models. That is, this indicates that the attention mechanism is more adept at "invention" and the LSTM at "reconstruction." The AE was consistently evaluated as the most musical of the models by human listeners, as shown in Figure \ref{fig:eval_chart}.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1.0\columnwidth]{final_evaluation_chart.png}
+    \caption{Model comparison chart showing human evaluation scores across Musicality, Coherence, and Overall ratings.}
+    \label{fig:eval_chart}
+\end{figure}
+
+\section{Conclusion}
+It was possible to successfully implement an unsupervised pipeline for generating piano music of multiple genres in this project. We discovered that though Transformers are very suitable for many applications, the local harmonies and symbolic piano rolls remain highly suitable for simpler recurrent autoencoders. The results presented here can serve as a good reference in the future in the field of hybrid music synthesis.
+
+\begin{thebibliography}{00}
+\bibitem{hawthorne2018maestro} C. Hawthorne et al., "Enabling Factorized Piano Music Modeling and Generation with the MAESTRO Dataset," in ICLR, 2018.
+\bibitem{vaswani2017attention} A. Vaswani et al., "Attention is all you need," in NeurIPS, 2017.
+\bibitem{kingma2013auto} D. P. Kingma and M. Welling, "Auto-encoding variational bayes," arXiv, 2013.
+\bibitem{huang2018music} C. Z. A. Huang et al., "Music transformer: Generating music with long-term structure," in ICLR, 2018.
+\bibitem{roberts2018hierarchical} A. Roberts et al., "A hierarchical latent vector model for music," in ICML, 2018.
+\end{thebibliography}
+
+\end{document}
